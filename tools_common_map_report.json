@@ -1,0 +1,11 @@
+{
+  "summary": {
+    "total_rules": 2
+  },
+  "single_char_keys": [],
+  "empty_targets": [],
+  "single_char_targets": [],
+  "substring_conflicts": [],
+  "duplicate_values": [],
+  "whitespace_key_issues": []
+}
