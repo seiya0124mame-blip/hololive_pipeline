@@ -1,0 +1,59 @@
+name: common_map sanity check
+
+on:
+  pull_request:
+    paths:
+      - 'utils/common_map.json'
+      - 'scripts/**'
+  push:
+    paths:
+      - 'utils/common_map.json'
+      - 'scripts/**'
+
+jobs:
+  check-common-map:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+
+      - name: Install deps
+        run: python -m pip install --upgrade pip
+        shell: bash
+
+      - name: Run common_map analysis
+        run: |
+          python ./scripts/extract_suspicious_common_map.py --input utils/common_map.json --output tools_common_map_report.json --max-length-diff 30
+        shell: bash
+
+      - name: Upload JSON report
+        uses: actions/upload-artifact@v4
+        with:
+          name: common-map-report
+          path: tools_common_map_report.json
+
+      - name: Fail if serious issues detected
+        if: ${{ always() }}
+        run: |
+          # exit with failure if script used the designated exit code
+          # extract_suspicious_common_map.py returns 4 on serious issues
+          if [ -f tools_common_map_report.json ]; then
+            python - <<'PY'
+import sys, json, pathlib
+p = pathlib.Path("tools_common_map_report.json")
+r = json.loads(p.read_text(encoding="utf-8"))
+if r.get("single_char_keys") or r.get("empty_targets"):
+    print("Detected serious issues in common_map.json", file=sys.stderr)
+    sys.exit(4)
+print("No serious issues detected")
+PY
+          else
+            echo "Report missing" >&2
+            exit 3
+          fi
+        shell: bash
